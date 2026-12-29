@@ -348,7 +348,7 @@
   .clip { width:100%; max-width:min(330px, 46dvh); border:8px solid #fff; box-shadow:6px 6px 0 #111; transform:rotate(-1deg); background:#111; aspect-ratio:1; }
   .clip iframe { display:block; width:100%; height:100%; border:0; } .clip:has(iframe) { aspect-ratio:9/16; max-width:min(270px, 32dvh); }
   .quien-es { height:100%; background:#f4e04d; color:#111; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:18px; text-align:center; } .quien-es b { font:400 1.75rem/1.15 'Anton',Impact,sans-serif; }
-  .clip svg, .clip video { display:block; width:100%; height:100%; object-fit:contain; }
+  .clip svg, .clip video, .clip img { display:block; width:100%; height:100%; object-fit:contain; }
   .gentes { width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
   .gentes button { background:#fff6ec; color:#111; font-size:.95rem; padding:8px 10px; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:92px; max-width:130px; overflow-wrap:anywhere; }
   .gentes button.on { background:#f4e04d; } .gentes button:disabled { opacity:.35; }
@@ -394,7 +394,7 @@
   .orig { display:block; width:100%; background:#fffdf7; color:#111; padding:12px 14px; text-decoration:none; text-align:left; box-shadow:4px 4px 0 #111; } .orig b { display:block; line-height:1.2; } .orig span { font-size:.9rem; }
   #bOrig, #pSetup .b-propia { background:#14205e; color:#fff; }
   .b-accion { width:auto; max-width:100%; margin-top:8px; font-size:1rem; padding:12px 16px; text-transform:none; animation:late 1.2s ease-in-out infinite; } #frente:has(#bAccion:not(.oculto)) { cursor:pointer; } @keyframes late { 50% { transform:scale(1.04); } } @media (prefers-reduced-motion:reduce) { .b-accion { animation:none; } }
-.clip{position:relative}.clip .son{position:absolute;left:8px;top:8px;background:#ffd400;color:#111;border:2px solid #111;border-radius:4px;font:700 .85rem Rubik,sans-serif;padding:6px 10px;z-index:2}
+.clip{position:relative;overflow:hidden}.clip iframe{position:absolute;left:0;top:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;pointer-events:none}.clip .cargando{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 .9rem Rubik,sans-serif}.clip .quien-es{position:relative}.precarga{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0}
 </style>
 </head>
 <body>
@@ -419,7 +419,7 @@
     <b>Verdad / Reto:</b> soltás la sopa o lo hacés. Si te ahuevás, te zampás los shots.<br>
     <b>Flash:</b> juega toda la mara, el último o el que se ahueve se empaca el guaro.<br>
     <b>Juego:</b> minijuego para todos. También los podés abrir cuando querás con el botón verde.<br>
-    <b>Mímica:</b> te sale un personaje o un meme catracho y lo imitás sin hablar.<br>
+    <b>Mímica:</b> te sale la foto de un personaje catracho y lo imitás sin hablar.<br>
     <b>Misión secreta:</b> solo la ves vos. Cumplila antes de tu próximo turno. El juego te la va a cobrar.<br>
     <b>Mala suerte:</b> castigo para el que la saca. El grupo decide cuándo es suficiente.<br>
     <b>Regla:</b> queda activa hasta que salga otra regla igual.<br>
@@ -603,8 +603,8 @@
     <h3 class="sec">Todas las cartas</h3>
     <div class="tip">Revisá cada carta y apagá las que no querés que salgan.</div>
     <button type="button" class="b-guardar" id="bVerCartas">🃏 Ver todas las cartas</button>
-    <h3 class="sec">Memes de mímica</h3>
-    <div class="tip">Mirá la lista, agregá otros o poneles video desde tu galería.</div>
+    <h3 class="sec">Personajes de mímica</h3>
+    <div class="tip">Mirá la lista, agregá otros o poneles una foto desde tu galería.</div>
     <button type="button" class="b-guardar" id="bMemes">🎬 Ver los memes</button>
     <h3 class="sec">Memes del fondo</h3>
     <div class="tip">Poné tus propios memes en el fondo y en las cartas.</div>
@@ -839,11 +839,11 @@ const CARTAS = [
   ['bolo',"Te tomás el vaso del centro completo. Fondo blanco, maje",1],
   ['bolo',"Te tomás el vaso del centro completo, sin hacer caras",1],
   // MÍMICA 🎭
-  ['mimica',"Imitá con mímica el meme de {meme}",2],
-  ['mimica',"Imitá con mímica el meme de {meme}",2],
-  ['mimica',"Imitá con mímica el meme de {meme}",2],
-  ['mimica',"Imitá con mímica el meme de {meme}. {o} te ayuda",2],
-  ['mimica',"Imitá con mímica el meme de {meme}, pero en cámara lenta",2],
+  ['mimica',"Imitá con mímica a {meme}",2],
+  ['mimica',"Imitá con mímica a {meme}",2],
+  ['mimica',"Imitá con mímica a {meme}",2],
+  ['mimica',"Imitá con mímica a {meme}. {o} te ayuda",2],
+  ['mimica',"Imitá con mímica a {meme}, pero en cámara lenta",2],
   // CATRACHAS 🇭🇳
   ['reto',"Decí 5 malas palabras catrachas en 10 segundos sin trabarte",2],
   ['reto',"Imitá a un bolo de cantina pidiendo fiado el último guaro",1],
@@ -920,37 +920,24 @@ function rescate(el, texto, semilla) {
 // ===== MÍMICAS: personajes y memes de Honduras =====
 // [clave, qué hay que imitar, usuario de TikTok, id del video]
 const CLIPS = [
-  ['maldo1', 'Don Eduardo Maldonado viendo bien serio a la cámara', 'viralvibes_hn', '7509982684165229846'],
-  ['maldo2', 'Don Eduardo Maldonado gritando "¡levántese!"', 'eliasobedamayadub', '7268659150698122501'],
-  ['maldo3', 'Don Eduardo Maldonado con su "¡qué ricooo!"', 'funastro7', '7532713573496179974'],
-  ['maldo4', 'Don Eduardo Maldonado enojado en pleno programa', 'peloncito_hn', '7403745822648585477'],
-  ['ariela', 'Ariela Cáceres atendiendo llamadas en vivo', 'carlosalmar0', '7645383270850481416'],
-  ['halcon', 'el Halcón 01 reportando desde el lugar de los hechos', 'carlosposadashalcon01', '7486194287479098630'],
-  ['supremo1', 'Supremo de "la Barbie catracha"', 'iamsupremohn', '7257311193700814085'],
-  ['supremo2', 'Supremo dando las noticias de Honduras', 'iamsupremohn', '7321559245940460806'],
+  ['rinon', 'el Riñón', 'elrinon', '7558250945079938315'],
+  ['papi', 'Papi a la Orden', 'darwin504_hn', '7563388528218918200'],
+  ['supremo1', 'Supremo, versión Barbie catracha', 'iamsupremohn', '7256928832148589830'],
+  ['supremo2', 'Supremo dando las noticias', 'iamsupremohn', '7321559245940460806'],
+  ['urco', 'Urco', 'losdelcuartohn', '7397919770080775430'],
+  ['maldo1', 'Don Eduardo Maldonado', 'viralvibes_hn', '7509982684165229846'],
+  ['maldo4', 'Don Eduardo Maldonado enojado', 'peloncito_hn', '7403745822648585477'],
+  ['amor', 'el de "yo necesito amor, comprensión y ternura"', 'guayacaenuk', '7202351735883549957'],
+  ['more', 'La More', 'lamoreoficial', '7125169024056528133'],
+  ['ariela', 'Ariela Cáceres', 'carlosalmar0', '7645383270850481416'],
+  ['nasralla1', 'Salvador Nasralla', 'salvadornasralla', '7434254128567635256'],
+  ['mel2', 'Mel Zelaya: "8 por 5, 35"', 'elinquiridorhn', '7216179913433320710'],
+  ['joh1', 'Juan Orlando', 'bryanramoss39', '7220058507326786821'],
   ['loco', 'el Loco de la Selva', 'memecatracho', '7474718934143520046'],
-  ['nasralla1', 'Salvador Nasralla bailando YMCA', 'salvadornasralla', '7434254128567635256'],
-  ['nasralla2', 'Salvador Nasralla bailando el tra tra tra en el Chonguengue', 'televicentrohn', '7419936727076326662'],
-  ['mel1', 'Mel Zelaya viendo caer al paracaidista del desfile', 'henning.garcia', '7550402540295163141'],
-  ['mel2', 'Mel Zelaya multiplicando: "8 por 5, 35"', 'elinquiridorhn', '7216179913433320710'],
-  ['papi1', 'Papi a la Orden bailando en la tarima', 'jackuriarteoficial', '7242035083442507014'],
-  ['papi2', 'Papi a la Orden pegando el grito', 'iam_.nathy', '7570361002940779796'],
-  ['joh1', 'Juan Orlando en la cantina cuando le invitan una cerveza', 'jarielnahumvasquezayala', '7415441032197705006'],
-  ['joh2', 'Juan Orlando y Ana: "mi amorcito y yo después de pelearnos"', 'berenicemedina02', '7666902705041919250'],
-  ['choco', 'el Choco Lozano metiéndole gol a México y celebrándolo', 'deportestvc', '7302626642998971653'],
-  ['shin', 'Shin Fujiyama encontrándose con el Riñón', 'elrinon', '7610082119997476117'],
-  ['chisme', 'vos escuchando un chisme tuyo que ni vos sabías', 'biglucasn', '7695854568982236438'],
-  ['traje', 'el del traje haciendo planes con un dinero que todavía no le han pagado', 'rosendo.ruiz56', '7718879983384399117'],
-  ['rzr', 'los que andan en RZR', 'eduardoowong', '7719722989914262836'],
-  ['noche', 'el que saca los pasos prohibidos en la noche', 'radiohouse.hn', '7722630763677502741'],
-  ['rosalie', 'Rosalie, la rubia catracha, posando con el trago', 'la.rubia.hn', '7705801558021131528'],
-  ['mojado', '"Qué cagada, ya se me mojó la ropa": nadando en la Mosquitia', 'nanchinhn', '7696593931571727637'],
-  ['corte', 'el policía que come tranquilo mientras el compañero le corta el pelo', 'usuario_vzx', '7643337387233365256'],
-  ['frijoles', 'frijoles core: la doña de los frijoles', 'robloxianaporqsiv', '7592009586639506699'],
-  ['nada', '"Seguro hablás mucho". Yo: nada', 'usuario_vzx', '7633664827331710226'],
-  ['desfile', 'el del bombo en el desfile del 15', '._humor_hn', '7686175329261669652']
+  ['shin', 'Shin Fujiyama', 'ffff.295', '7697309312376425749'],
+  ['choco', 'el Choco Lozano', 'futbolmarale', '7583741055909006606']
 ];
-// Dentro de Claude no se permiten videos de otros sitios. Fuera, sale el reproductor oficial de TikTok en el cuadrito.
+// Dentro de Claude no se permiten fotos de otros sitios. Fuera, sale la portada del TikTok, quieta, con su reproductor oficial.
 const TK_AQUI = /(\.github\.io|\.test)$|^localhost$/.test(location.hostname);
 
 // ---------- avatares ----------
@@ -1099,27 +1086,28 @@ const BD = () => new Promise((si, no) => { const r = indexedDB.open('trj_videos'
 const bdHaz = async (modo, f) => { const d = await BD(); return new Promise((si, no) => { const t = d.transaction('v', modo), q = f(t.objectStore('v')); t.oncomplete = () => { d.close(); si(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
 const memes = () => CLIPS.map(c => ({ k: c[0], n: c[1], tk: '@' + c[2] + '/video/' + c[3], id: c[3] })).concat(memesMios.map(m => ({ ...m, mio: true, q: m.n + ' meme' })));
 const enlaceReal = m => m.tk && TK_AQUI && !videosDe.has(m.k) ? '' : m.tk ? `<a class="real" target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/${m.tk}">▶ Ver el video original en TikTok</a>` : `<a class="real" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.q)}">▶ Buscar el video real en YouTube</a>`;
+const fotoTK = id => `https://www.tiktok.com/player/v1/${id}?autoplay=0&controls=0&rel=0&description=0&music_info=0`;
 function ponerClip(p, m, caja) {
   caja.innerHTML = '';
   const nombre = () => { caja.innerHTML = `<div class="quien-es"><small>Imitá a</small><b>${esc(m.n)}</b></div>`; };
-  // el reproductor de TikTok avisa si el video falla; en ese caso queda el nombre
+  // el reproductor de TikTok avisa si no hay portada; en ese caso queda el nombre
   const vigilar = () => {
-    const f = caja.querySelector('iframe'), son = document.createElement('button');
-    son.type = 'button'; son.className = 'son'; son.textContent = '🔊 Sonido'; caja.appendChild(son);
-    son.onclick = () => { f.contentWindow.postMessage({ type: 'unMute', 'x-tiktok-player': true }, '*'); f.contentWindow.postMessage({ type: 'play', 'x-tiktok-player': true }, '*'); son.remove(); };
-    const oir = e => { if (e.source !== f.contentWindow || !e.data) return; if (/Error/.test(e.data.type || '')) { quitar(); nombre(); } };
+    const f = caja.querySelector('iframe');
+    const oir = e => { if (e.source === f.contentWindow && e.data && /Error/.test(e.data.type || '')) { quitar(); nombre(); } };
     const quitar = () => window.removeEventListener('message', oir);
     window.addEventListener('message', oir); p.limpia.push(quitar);
   };
   const animar = () => {
-    if (m.id && TK_AQUI) { caja.innerHTML = `<iframe title="${esc(m.n)}" src="https://www.tiktok.com/player/v1/${m.id}?autoplay=1&loop=1&rel=0&description=0&music_info=0" allow="autoplay; fullscreen; encrypted-media"></iframe>`; vigilar(); }
+    if (m.id && TK_AQUI) { caja.innerHTML = `<span class="cargando">Cargando la foto…</span><iframe title="${esc(m.n)}" tabindex="-1" src="${fotoTK(m.id)}"></iframe>`; vigilar(); }
     else nombre();
   };
   if (!videosDe.has(m.k)) return animar();
   bdHaz('readonly', o => o.get(m.k)).then(b => {
     if (!p.vivo || !caja.isConnected) return;
     if (!b) return animar();
-    const v = document.createElement('video'), u = URL.createObjectURL(b);
+    const u = URL.createObjectURL(b);
+    if (/^image/.test(b.type)) { const im = new Image(); im.alt = m.n; im.onerror = animar; im.src = u; caja.replaceChildren(im); p.limpia.push(() => URL.revokeObjectURL(u)); return; }
+    const v = document.createElement('video');
     v.src = u; v.loop = v.muted = v.playsInline = v.autoplay = v.controls = true; v.setAttribute('playsinline', '');
     v.onerror = animar; caja.innerHTML = ''; caja.appendChild(v); v.play().catch(() => {}); p.limpia.push(() => URL.revokeObjectURL(u));
   }).catch(animar);
@@ -1130,7 +1118,7 @@ function mimicaVer() {
   const quien = actual, p = abrirPanel('🎭 Mímica');
   let cambios = 2;
   const tapa = () => {
-    p.pon(`<div style="transform:scale(1.1)">${avatarHTML(quien, 130)}</div><p class="grito">Solo para ${esc(quien)}</p><p>Agarrá el cel vos solo. Va a salir el personaje o el meme que tenés que imitar.</p>${boton('ver', '👀 Ver mi meme', 'am')}`);
+    p.pon(`<div style="transform:scale(1.1)">${avatarHTML(quien, 130)}</div><p class="grito">Solo para ${esc(quien)}</p><p>Agarrá el cel vos solo. Va a salir el personaje que tenés que imitar.</p>${boton('ver', '👀 Ver mi personaje', 'am')}${memeActual.id && TK_AQUI && !videosDe.has(memeActual.k) ? `<iframe class="precarga" tabindex="-1" aria-hidden="true" src="${fotoTK(memeActual.id)}"></iframe>` : ''}`);
     p.en('[data-b=ver]', ver);
   };
   const ver = () => {
@@ -1153,23 +1141,23 @@ function mimicaVer() {
   mimicaLista ? actuar() : tapa();
 }
 function panelMemes() {
-  const p = abrirPanel('🎬 Memes de mímica');
+  const p = abrirPanel('🎭 Personajes de mímica');
   const lista = aviso => {
     const l = memes();
-    p.pon(`<p class="chico">${aviso || `${l.length} memes. Tocá uno para ponerle el video desde tu galería y que salga en el cuadrito.`}</p><form class="agregar" id="fMeme"><input id="inMeme" placeholder="Agregar otro meme" maxlength="80" autocomplete="off"><button type="submit">+</button></form><div class="menu-j">${l.map((m, i) => `<button type="button" data-m="${i}" style="${memesOff.has(m.k) ? 'opacity:.45' : ''}"><span>${videosDe.has(m.k) ? '🎥' : m.mio ? '🎭' : '🎬'}</span><strong style="font-family:Rubik;font-weight:700;font-size:1rem;letter-spacing:0">${esc(m.n)}</strong></button>`).join('')}</div>`);
+    p.pon(`<p class="chico">${aviso || `${l.length} personajes. Tocá uno para ver su foto o ponerle otra desde tu galería.`}</p><form class="agregar" id="fMeme"><input id="inMeme" placeholder="Agregar otro personaje" maxlength="80" autocomplete="off"><button type="submit">+</button></form><div class="menu-j">${l.map((m, i) => `<button type="button" data-m="${i}" style="${memesOff.has(m.k) ? 'opacity:.45' : ''}"><span>${videosDe.has(m.k) ? '🎥' : m.mio ? '🎭' : '🎬'}</span><strong style="font-family:Rubik;font-weight:700;font-size:1rem;letter-spacing:0">${esc(m.n)}</strong></button>`).join('')}</div>`);
     p.c.style.justifyContent = 'flex-start';
     p.c.querySelector('#fMeme').onsubmit = e => { e.preventDefault(); const n = p.c.querySelector('#inMeme').value.trim(); if (!n) return; const m = { k: 'mio' + Date.now(), n }; memesMios.push(m); ls.set('trj_memes', memesMios); uno(memes().find(x => x.k === m.k)); };
     p.en('[data-m]', b => uno(l[+b.dataset.m]));
   };
   const uno = (m, aviso) => {
     const v = videosDe.has(m.k), off = memesOff.has(m.k);
-    p.pon(`<div class="clip"></div><p>${esc(m.n)}</p>${aviso ? `<p class="chico">${aviso}</p>` : ''}<label class="filebtn b-guardar" style="width:100%;flex:none;border-radius:4px;box-shadow:4px 4px 0 #111">🎥 ${v ? 'Cambiar el video' : 'Subir el video real'}<input type="file" accept="video/*,image/gif" id="inVideo"></label>${enlaceReal(m)}<div class="dos">${boton('off', off ? 'Encender' : 'Que no salga', 'pa ch')}${v ? boton('quita', 'Quitar video', 'pa ch') : m.mio ? boton('borra', 'Borrar meme', 'ro ch') : ''}</div>${boton('atras', '← Todos los memes', 'pa ch')}`);
+    p.pon(`<div class="clip"></div><p>${esc(m.n)}</p>${aviso ? `<p class="chico">${aviso}</p>` : ''}<label class="filebtn b-guardar" style="width:100%;flex:none;border-radius:4px;box-shadow:4px 4px 0 #111">📷 ${v ? 'Cambiar mi foto' : 'Ponerle otra foto'}<input type="file" accept="image/*,video/*" id="inVideo"></label>${enlaceReal(m)}<div class="dos">${boton('off', off ? 'Encender' : 'Que no salga', 'pa ch')}${v ? boton('quita', 'Quitar mi foto', 'pa ch') : m.mio ? boton('borra', 'Borrar', 'ro ch') : ''}</div>${boton('atras', '← Todos los personajes', 'pa ch')}`);
     ponerClip(p, m, p.c.querySelector('.clip'));
     p.c.querySelector('#inVideo').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
-      if (f.size > 60e6) return uno(m, 'Ese video pesa más de 60 MB. Recortalo a unos segundos y probá otra vez.');
+      if (f.size > 60e6) return uno(m, 'Ese archivo pesa más de 60 MB. Probá con otro.');
       try { await bdHaz('readwrite', o => o.put(f, m.k)); videosDe.add(m.k); ls.set('trj_memes_video', [...videosDe]); if (p.vivo) uno(m, 'Listo. Queda guardado en este cel.'); }
-      catch(err) { if (p.vivo) uno(m, 'Este cel no dejó guardar el video. Puede ser falta de espacio o modo privado.'); }
+      catch(err) { if (p.vivo) uno(m, 'Este cel no dejó guardar la foto. Puede ser falta de espacio o modo privado.'); }
     };
     p.en('[data-b=off]', () => { off ? memesOff.delete(m.k) : memesOff.add(m.k); ls.set('trj_memes_off', [...memesOff]); uno(m); })
      .en('[data-b=quita]', () => { videosDe.delete(m.k); ls.set('trj_memes_video', [...videosDe]); bdHaz('readwrite', o => o.delete(m.k)).catch(() => {}); uno(m); })
@@ -1375,7 +1363,7 @@ const PRUEBA = [
   { t:'reto', n:'Reto con contacto', q:'Caro', r:/beso en el cachete/, que:'En modo Normal, los retos de besos, ropa o contacto no castigan al que dice que no. En Extremo sí: ahí el que no juega se ahuevó.', si:'Lo hace y siguen.', no:'Toquen "No quiere". Sale otra carta y nadie toma. En esta prueba vuelve la misma.' },
   { t:'flash', q:'Ana', r:/tocarse la nariz/, que:'Juega toda la mara. Leen con calma y la cuenta empieza hasta que tocan la carta.', si:'Los que reaccionan a tiempo se salvan.', no:'El último toma.' },
   { t:'juego', q:'Beto', r:/^LA BOMBA/, que:'Un minijuego para todos. Se abre tocando la carta.', si:'El que no pierde, se salva.', no:'El juego dice quién toma.' },
-  { t:'mimica', q:'Caro', r:/meme de \{meme\}$/, que:'Caro toca la carta y solo ella ve a quién le toca imitar. Después lo esconde y arranca el tiempo.', si:'Si adivinan, el que adivinó reparte 1 shot.', no:'Si nadie adivina, Caro gira la ruleta.' },
+  { t:'mimica', q:'Caro', r:/mímica a \{meme\}$/, que:'Caro toca la carta y solo ella ve a quién le toca imitar. Después lo esconde y arranca el tiempo.', si:'Si adivinan, el que adivinó reparte 1 shot.', no:'Si nadie adivina, Caro gira la ruleta.' },
   { t:'mision', q:'Ana', r:/toque el pelo/, que:'Ana toca la carta y lee su misión sin que nadie vea. Tiene hasta su próximo turno.', si:'Reparte los shots a quien quiera.', no:'Se los toma ella. Al pasar de carta el juego se lo pregunta, como en su próximo turno.' },
   { t:'regla', q:'Beto', r:/señalar con el dedo/, que:'Queda activa arriba de la carta. Se quita con la ✕ o cuando sale otra igual.', si:'Siguen jugando con la regla puesta.', no:'El que la rompa toma 1, en cualquier momento.' },
   { t:'mala', q:'Dani', r:/hablar cantando/, que:'Castigo directo para el que la saca. Dani tiene 🥤: hoy no toma guaro.', si:'Cumple el castigo y ya.', no:'Gira la ruleta, pero a Dani los shots le salen de fresco.' },
@@ -1622,7 +1610,7 @@ function rellenar(texto) {
   enCarta = [];
   if (texto.includes('{o}')) enCarta.push(o);
   if (texto.includes('{o2}') && o2 !== o) enCarta.push(o2);
-  return esc(texto).replace(/el meme de \{meme\}|\{meme\}/g, '<b>el meme secreto</b>').replace(/\{o2\}/g, `<b>${esc(o2)}</b>`).replace(/\{o\}/g, `<b>${esc(o)}</b>`);
+  return esc(texto).replace(/a \{meme\}/g, '<b>a tu personaje secreto</b>').replace(/\{o2\}/g, `<b>${esc(o2)}</b>`).replace(/\{o\}/g, `<b>${esc(o)}</b>`);
 }
 function castigoTxt(c) {
   if (esContacto(c) && hayPase()) return c.tipo === 'especial' || c.tipo === 'regla' ? 'Queda activa. El que no quiera, no juega y no toma.' : 'Si alguien no quiere, se cambia la carta y nadie toma.';
@@ -1840,7 +1828,7 @@ function revelar() {
     $('bSaltar').style.gridColumn = puedeRajarse && !libre ? '' : 'span 2';
     const ba = $('bAccion'), seg = c.tipo === 'mimica' ? 0 : segundosDe(c.texto);
     const accion = c.mini ? ['👆 Tocá la carta para jugar', () => jugarMini(c.mini)]
-      : c.tipo === 'mimica' ? ['👆 ' + actual + ', tocá la carta y mirá tu meme', mimicaVer]
+      : c.tipo === 'mimica' ? ['👆 ' + actual + ', tocá la carta y mirá tu personaje', mimicaVer]
       : esCarrera(c) ? ['👆 Cuando estén listos, toquen la carta', () => { ba.textContent = '👆 Tocá otra vez para repetir la cuenta'; cuentaRegresiva($('texto').innerHTML, /[úu]ltimo/i.test(c.texto) ? '' : '¡Ahora!'); }]
       : seg ? ['👆 Tocá la carta: ' + (seg >= 60 ? seg / 60 + ' min' : seg + ' s') + ' de tiempo', () => cronometro(abrirPanel('⏱ ¡Dale, ' + actual + '!'), seg, `<p>${$('texto').innerHTML}</p>`, '')] : null;
     ba.classList.toggle('oculto', !accion);
@@ -2044,7 +2032,7 @@ function pintarListaCartas() {
     const d = document.createElement('div');
     d.className = 'lc' + (apagadas.has(c.k) ? ' off' : '');
     d.style.setProperty('--c', TIPOS[c.tipo].color);
-    const txt = esc(c.texto).replace(/\{o2\}/g, '<b>@@</b>').replace(/\{o\}/g, '<b>@</b>').replace(/\{meme\}/g, '<b>(meme al azar)</b>');
+    const txt = esc(c.texto).replace(/\{o2\}/g, '<b>@@</b>').replace(/\{o\}/g, '<b>@</b>').replace(/\{meme\}/g, '<b>(personaje al azar)</b>');
     d.innerHTML = `<div class="sw"></div><div class="tx"><div class="meta"><span>${esc(c.titulo || TIPOS[c.tipo].nombre)}</span>${c.hot ? '<span class="hot">🔥 Extremo</span>' : ''}${c.mia ? '<span class="mia">Tuya</span>' : ''}${c.n > 1 ? `<span>×${c.n}</span>` : ''}</div>${txt}</div>`;
     d.onclick = () => {
       if (apagadas.has(c.k)) apagadas.delete(c.k); else apagadas.add(c.k);
