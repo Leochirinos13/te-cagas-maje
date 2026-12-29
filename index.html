@@ -1093,8 +1093,9 @@ function ponerClip(p, m, caja) {
   // el reproductor de TikTok avisa si no hay portada; en ese caso queda el nombre
   const vigilar = () => {
     const f = caja.querySelector('iframe');
-    const oir = e => { if (e.source === f.contentWindow && e.data && /Error/.test(e.data.type || '')) { quitar(); nombre(); } };
-    const quitar = () => window.removeEventListener('message', oir);
+    const oir = e => { if (e.source !== f.contentWindow || !e.data) return; const t = e.data.type || ''; if (t === 'onPlayerReady') { clearTimeout(t1); clearTimeout(t2); } else if (/Error/.test(t)) { quitar(); nombre(); } };
+    const t1 = setTimeout(() => { f.src = f.src; }, 7000), t2 = setTimeout(() => { quitar(); nombre(); }, 18000);   // si se pega: otro intento, y si no, el nombre
+    const quitar = () => { window.removeEventListener('message', oir); clearTimeout(t1); clearTimeout(t2); };
     window.addEventListener('message', oir); p.limpia.push(quitar);
   };
   const animar = () => {
